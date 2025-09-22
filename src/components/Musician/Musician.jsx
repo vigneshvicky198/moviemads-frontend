@@ -400,7 +400,7 @@ const Musician = () => {
 
         {noData ? (
           <div style={{ textAlign: 'center', padding: '50px', color: '#fff' }}>
-            <p>No musicians available at the moment.</p>
+            <p></p>
           </div>
         ) : (
           <>

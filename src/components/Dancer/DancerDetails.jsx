@@ -1,17 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import styled from "styled-components";
 import { useParams } from "react-router-dom";
 import axios from "axios";
-import { Button, ConfigProvider, Form, Input, Modal, message, Skeleton, Dropdown, Menu } from "antd";
-import {
-  StarOutlined,
-  VideoCameraAddOutlined,
-  ShareAltOutlined,
-  WhatsAppOutlined,
-  TwitterOutlined,
-  MailOutlined,
-  LinkOutlined,
-} from "@ant-design/icons";
+import { Button, ConfigProvider, Form, Input, Modal, message, Skeleton } from "antd";
+import { StarOutlined } from "@ant-design/icons";
 import Footer from "../Footer/Footer";
 import TextArea from "antd/es/input/TextArea";
 import { Carousel } from "react-responsive-carousel";
@@ -20,37 +12,32 @@ import Topnav from "../TopNav/Topnav";
 import Header from "../Header";
 import ShareButton from "./ShareButton";
 
-
 const DancerDetails = () => {
-  const [details, setDetails] = useState(null); // Initialize details state as null
-  const [images, setImages] = useState(null); // Initialize details state as null
-  const [loading, setLoading] = useState(true); // Initialize loading state as true
+  const [details, setDetails] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalVisible1, setModalVisible1] = useState(false);
   const [modalVisible2, setModalVisible2] = useState(false);
-  const [selectedImageUrl, setSelectedImageUrl] = useState("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedVideoIndex, setSelectedVideoIndex] = useState(0);
   const [form] = Form.useForm();
   const { id } = useParams();
   const API_URL = process.env.REACT_APP_API_URL;
-  const JWT = localStorage.getItem("User");
-  const Token = localStorage.getItem("JwtToken");
-  const UserId = localStorage.getItem("UserId");
-  const [yourName, setYourName] = useState('');
-  const [mobile, setMobile] = useState('');
-  const [emailId, setEmailId] = useState('');
-  const [messages, setMessages] = useState('');
-
+  
+  // Refs to control videos
+  const videoRefs = useRef([]);
+  const modalVideoRefs = useRef([]);
 
   const handleVideoOpen = (index) => {
     setSelectedVideoIndex(index);
     setModalVisible2(true);
-  }
+  };
+
   const handleOpenModal = (index) => {
     setSelectedImageIndex(index);
     setModalVisible(true);
   };
+
   const handleOpenModal1 = () => {
     setModalVisible1(true);
   };
@@ -58,10 +45,23 @@ const DancerDetails = () => {
   const handleCloseModal = () => {
     setModalVisible(false);
   };
+
   const handleCloseModal1 = () => {
     setModalVisible1(false);
   };
+
   const handleVideoClose = () => {
+    // Pause all videos when closing the modal
+    if (videoRefs.current) {
+      videoRefs.current.forEach(video => {
+        if (video) video.pause();
+      });
+    }
+    if (modalVideoRefs.current) {
+      modalVideoRefs.current.forEach(video => {
+        if (video) video.pause();
+      });
+    }
     setModalVisible2(false);
   };
 
@@ -72,11 +72,10 @@ const DancerDetails = () => {
       );
       const responseData = response.data.data;
       setDetails(responseData);
-      // console.log(details,'dancer details');                          
-      setLoading(false); // Set loading to false after data is fetched
+      setLoading(false);
     } catch (err) {
       console.error(err);
-      setLoading(false); // Set loading to false in case of error
+      setLoading(false);
     }
   };
 
@@ -84,31 +83,10 @@ const DancerDetails = () => {
     fetchData();
   }, [id]);
 
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    switch (name) {
-      case "fullName":
-        setYourName(value);
-        break;
-      case "mobile":
-        setMobile(value);
-        break;
-      case "emailId":
-        setEmailId(value);
-        break;
-      case "description":
-        setMessages(value);
-        break;
-      default:
-        break;
-    }
-  };
-
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      const res = await axios.post(`${API_URL}/api/hiring-models`, {
+      await axios.post(`${API_URL}/api/hiring-models`, {
         data: {
           Name: values.yourName,
           MobileNumber: values.mobile,
@@ -116,8 +94,7 @@ const DancerDetails = () => {
           Message: values.messages,
           dancer: id
         }
-      }
-      )
+      });
       message.success('Dancer Request submitted successfully!');
       setModalVisible1(false);
       form.resetFields();
@@ -125,13 +102,10 @@ const DancerDetails = () => {
       console.error(error);
       message.error('Failed to submit the dancer request!');
     }
-
-  }
+  };
 
   const url = window.location.href;
   const title = "Check this out!";
-
-
 
   return (
     <>
@@ -208,7 +182,6 @@ const DancerDetails = () => {
                 {details?.attributes?.PerformancePreference}{" "}
               </Look>
 
-
               <Look style={{ margin: "10px 0" }}>
                 <span>
                   <StarOutlined /> Next Step:{" "}
@@ -283,7 +256,6 @@ const DancerDetails = () => {
                         name="yourName"
                         rules={[{ required: true, message: 'Please Enter Your Name!' }]}
                         className="input-container"
-                        onChange={handleInputChange}
                       >
                         <Input />
                       </Form.Item>
@@ -292,7 +264,6 @@ const DancerDetails = () => {
                         name="mobile"
                         rules={[{ required: true, message: 'Please Enter Mobile Number!' }, { pattern: /^[0-9]{10}$/, message: 'Please Enter Valid Mobile Number!' }]}
                         className="input-container"
-                        onChange={handleInputChange}
                       >
                         <Input />
                       </Form.Item>
@@ -302,7 +273,6 @@ const DancerDetails = () => {
                       name="emailId"
                       rules={[{ required: true, message: 'Please Enter Your Email address!' }]}
                       className="input-container"
-                      onChange={handleInputChange}
                     >
                       <Input />
                     </Form.Item>
@@ -311,7 +281,6 @@ const DancerDetails = () => {
                       name="messages"
                       rules={[{ required: true, message: 'Please Describe your Message' }]}
                       className="input-container"
-                      onChange={handleInputChange}
                     >
                       <TextArea rows={5} />
                     </Form.Item>
@@ -374,94 +343,80 @@ const DancerDetails = () => {
           ))}
         </Content1>
       </Container>
-        {details?.attributes?.VideoFile?.data?.length > 0 && (
-  <>
-      <h1 style={{ textAlign: "center" }}>
-        <b style={{ color: "#e50914" }}>{details?.attributes?.Name}'s</b> Video
-      </h1>
+      {details?.attributes?.VideoFile?.data?.length > 0 && (
+        <>
+          <h1 style={{ textAlign: "center" }}>
+            <b style={{ color: "#e50914" }}>{details?.attributes?.Name}'s</b> Video
+          </h1>
 
-
-      <Container>
-        <Content1>
-          {details?.attributes?.VideoFile?.data?.map((dancer, index) => (
-            <>
-              <div key={dancer?.id}>
-                <div className="movieTrailers-container1"
-                  onClick={() => handleVideoOpen(index)}
-                >
-                  <video style={{ height: '100%', width: '100%' }} controls autoPlay muted loop>
-                    <source src={`${API_URL}${dancer?.attributes?.url}`} type="video/mp4" />
-                    Your browser does not support the video tag.
-                  </video>
+          <Container>
+            <Content1>
+              {details?.attributes?.VideoFile?.data?.map((dancer, index) => (
+                <div key={dancer?.id}>
+                  <VideoThumbnail 
+                    onClick={() => handleVideoOpen(index)}
+                  >
+                    <video 
+                      ref={el => videoRefs.current[index] = el}
+                      style={{ height: '100%', width: '100%', objectFit: 'cover' }} 
+                    >
+                      <source src={`${API_URL}${dancer?.attributes?.url}`} type="video/mp4" />
+                      Your browser does not support the video tag.
+                    </video>
+                    <PlayOverlay>
+                      <PlayIcon>▶</PlayIcon>
+                    </PlayOverlay>
+                  </VideoThumbnail>
                 </div>
-              </div>
-              <Modal
-                visible={modalVisible2}
-                onCancel={handleVideoClose}
-                footer={null}
-                // style={{ }}
-                className='Modal-Model'
+              ))}
+            </Content1>
+          </Container>
+          
+          <Modal
+            visible={modalVisible2}
+            onCancel={handleVideoClose}
+            footer={null}
+            className='video-modal'
+            width="100%"
+            style={{
+              top: 0,
+              padding: 0,
+              margin: 0,
+              maxWidth: '100%'
+            }}
+            bodyStyle={{
+              padding: 0,
+              margin: 0,
+              height: '100vh',
+              backgroundColor: '#000'
+            }}
+          >
+            <VideoContainer>
+              <video
+                ref={el => modalVideoRefs.current[selectedVideoIndex] = el}
                 style={{
-                  overflowY: "hidden"
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain'
                 }}
-                bodyStyle={{
-                  padding: 0,
-                  margin: 0,
-                  overflow: 'hidden',
-                  // backgroundColor: 'black',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
+                controls
+                autoPlay
               >
-                <Carousel
-                  selectedItem={selectedVideoIndex}
-                  showThumbs={false}
-                  showStatus={false}
-                  infiniteLoop
-                  useKeyboardArrows
-                >
-                  {details?.attributes?.VideoFile?.data?.map((dancer) => (
-                    <div key={dancer.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-
-                      }}>
-                      {/* <img
-                        
-                              src={`${API_URL}${singer?.attributes?.url}`}
-                              alt="Img"
-                            /> */}
-                      <video
-                        //  style={{ height: '100%', width: '100%' }}
-                        style={{
-                          width: 'auto',
-                          height: 'auto',
-                          maxWidth: '100%',
-                          maxHeight: '60vh',
-                          objectFit: 'unset',
-                        }}
-                        className="SingerImage" controls autoPlay loop>
-                        <source src={`${API_URL}${dancer?.attributes?.url}`} type="video/mp4" />
-                        Your browser does not support the video tag.
-                      </video>
-                    </div>
-                  ))}
-                </Carousel>
-              </Modal>
-            </>
-          ))}
-        </Content1>
-      </Container>
-       </>
-)}
+                <source src={`${API_URL}${details?.attributes?.VideoFile?.data[selectedVideoIndex]?.attributes?.url}`} type="video/mp4" />
+                Your browser does not support the video tag.
+              </video>
+              <CloseButton onClick={handleVideoClose}>×</CloseButton>
+            </VideoContainer>
+          </Modal>
+        </>
+      )}
       <Footer />
     </>
   );
 };
+
 export default DancerDetails;
+
 const Container = styled.div`
   display: flex;
   justify-content: space-between;
@@ -470,6 +425,7 @@ const Container = styled.div`
     flex-direction: column;
   }
 `;
+
 const PlayButton = styled.button`
   padding: 12px 20px;
   border-radius: 50px;
@@ -502,10 +458,11 @@ const PlayButton = styled.button`
     font-size: 12px;
   }
 `;
+
 const Backdrop = styled.div`
   position: relative;
-  flex: 0 0 60%; /* Adjust as needed */
-  margin-right: 20px; /* Add some space between backdrop and details */
+  flex: 0 0 60%;
+  margin-right: 20px;
   max-width: 70%;
   max-height: 60vh;
   @media (max-width: 768px) {
@@ -522,29 +479,102 @@ const Backdrop = styled.div`
 `;
 
 const Content1 = styled.div`
-  cursor: pointer;
   display: grid;
   grid-gap: 25px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  img {
+  
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-gap: 15px;
+  }
+  
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const VideoThumbnail = styled.div`
+  position: relative;
+  cursor: pointer;
+  height: 250px;
+  overflow: hidden;
+  border-radius: 8px;
+  
+  video {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.9;
-    &:hover {
-      transform: scale(1.2);
-    }
+    transition: transform 0.3s ease;
   }
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    grid-gap: 10px;
-    height: 100%;
+  
+  &:hover video {
+    transform: scale(1.05);
+  }
+`;
+
+const PlayOverlay = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 1;
+  transition: opacity 0.3s ease;
+  
+  ${VideoThumbnail}:hover & {
+    opacity: 1;
+  }
+`;
+
+const PlayIcon = styled.div`
+  color: white;
+  font-size: 48px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+`;
+
+const VideoContainer = styled.div`
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+`;
+
+const CloseButton = styled.button`
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 1000;
+  
+  &:hover {
+    background: rgba(229, 9, 20, 0.8);
   }
 `;
 
 const DetailsContainer = styled.div`
-  flex: 0 0 40%; /* Adjust as needed */
+  flex: 0 0 40%;
   @media (max-width: 768px) {
     margin-top: 20px;
     font-size: 12px;
@@ -559,24 +589,16 @@ const Title = styled.h2`
 const Description = styled.p`
   line-height: 1.4;
 `;
+
 const Look = styled.p`
   line-height: 1;
   margin: 0;
   span {
     font-weight: bold;
-    // text-transform: uppercase;
     color: #e50914;
   }
 `;
-const Look1 = styled.p`
-  line-height: 2;
-  margin: 0;
-  span {
-    font-weight: bold;
-    // text-transform: uppercase;
-    color: #e50914;
-  }
-`;
+
 const Lang = styled.p`
   margin: 0;
   font-weight: bold;
@@ -585,42 +607,4 @@ const Lang = styled.p`
     font-weight: bold;
     text-transform: uppercase;
   }
-`;
-
-const ModalBackdrop = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 10;
-`;
-
-const ModalContent = styled.div`
-  // width: 70%;
-  // z-index: 10;
-  @media (max-width: 768px) {
-    padding: 3px;
-  }
-  iframe {
-    width: 750px;
-    height: 422px;
-    border-color: #e50914;
-    @media (max-width: 768px) {
-      width: 90vw;
-      height: 30vh;
-      object-fit: cover;
-    }
-  }
-`;
-
-const CloseButton = styled.button`
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  cursor: pointer;
 `;

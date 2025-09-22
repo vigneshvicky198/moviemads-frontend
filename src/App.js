@@ -50,6 +50,8 @@ import AgentDashboard from "./components/Dashboard/AgentDashboard";
 import AdminDashboard from "./components/Dashboard/AdminDashboard";
 import EditAgentAll from "./components/Model/EditAgentAll";
 import PrivateAdminRoute from "./components/Dashboard/PrivateAdminRoute";
+import MaleModelsPage from "./components/Viewpage/MaleModelsPage";
+import FemaleModelsPage from "./components/Viewpage/FemaleModelsPage";
 function App() {
   return (
     <div className="App">
@@ -112,6 +114,8 @@ function AppContent() {
             <Route path="/agent-dancer/:id" element={<AgentDancerDetails />} />
             <Route path="/agent-singer/:id" element={<AgentSingerDetails />} />
             <Route path="/agent-musician/:id" element={<AgentMusicianDetails />} />
+            <Route path="/models/male" element={<MaleModelsPage/>}/>
+            <Route path="/models/female" element={<FemaleModelsPage/>}/>
           </>
         ) : (
           <>
@@ -119,7 +123,7 @@ function AppContent() {
             <Route path="/" element={<Home />} />
             <Route path="/details/:id" element={<Details />} />
             <Route path="/details/movieTrailer/:id" element={<Details />} />
-            <Route path="/details/review/:id" element={<Details />} />
+            <Route path="/details/review/:id" element={<Details />} /> 
             <Route path="/review/:id" element={<ReviewInfo />} />
             <Route path="/movieTrailer" element={<MovieTrailers />} />
             <Route path="/shortFilms" element={<ShortFilms />} />
@@ -163,6 +167,8 @@ function AppContent() {
             <Route path='/agentDashboard' element={<AgentDashboard />} />
             <Route path='/adminDashboard' element={<AdminDashboard />} />
             <Route path='/agentEditAll' element={<EditAgentAll />} />
+            <Route path="/models/male" element={<MaleModelsPage/>}/>
+            <Route path="/models/female" element={<FemaleModelsPage/>}/>
             <Route
               path="/admin-dashboard"
               element={

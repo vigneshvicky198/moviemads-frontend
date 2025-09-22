@@ -5,7 +5,7 @@ import styled from 'styled-components'
 import axios from 'axios';
 import { useState } from 'react';
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ConfigProvider, Pagination } from 'antd';
 import Topnav from '../TopNav/Topnav';
 import Header from '../Header';
@@ -16,8 +16,36 @@ import Musician from '../Musician/Musician';
 const API_URL = process.env.REACT_APP_API_URL;
 const Token = localStorage.getItem("JwtToken");
 
-const Model = () => {
+// Improved shuffle function with unique ID tracking
+const shuffleArray = (array) => {
+  if (!array || array.length === 0) return [];
+  
+  const newArray = [...array];
+  const seenIds = new Set();
+  const uniqueArray = [];
+  
+  // First, remove duplicates based on ID
+  for (let i = 0; i < newArray.length; i++) {
+    const item = newArray[i];
+    const itemId = item.id + (item.type || ''); // Combine ID with type to avoid conflicts
+    if (!seenIds.has(itemId)) {
+      seenIds.add(itemId);
+      uniqueArray.push(item);
+    }
+  }
+  
+  // Then shuffle the unique array
+  for (let i = uniqueArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [uniqueArray[i], uniqueArray[j]] = [uniqueArray[j], uniqueArray[i]];
+  }
+  
+  return uniqueArray;
+};
 
+const Model = () => {
+  const navigate = useNavigate();
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [searchQuery1, setSearchQuery1] = useState('');
   const [searchQuery2, setSearchQuery2] = useState('');
@@ -32,13 +60,28 @@ const Model = () => {
   const [childArtist, setChildArtist] = useState([]);
   const [noMovie, setNoMovie] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  
-const option1 = {
-  headers: {
-  'Authorization':`Bearer ${Token}`
-  },
+  // Move the option1 declaration inside the component function
+  const option1 = {
+    headers: {
+      'Authorization': `Bearer ${Token}`
+    },
   };
+
+  // Navigation functions for View All buttons
+  const viewAllMale = () => {
+    navigate('/models/male');
+  };
+  
+  const viewAllFemale = () => {
+    navigate('/models/female');
+  };
+  
+  const viewAllChild = () => {
+    navigate('/models/child');
+  };
+
   const handleOpenModal = () => {
     setModalVisible(true);
   };
@@ -46,8 +89,6 @@ const option1 = {
   const handleCloseModal = () => {
     setModalVisible(false);
   };
-  
-
 
   const getMaleModel = async () => {
     try {
@@ -56,21 +97,21 @@ const option1 = {
         axios.get(`${API_URL}/api/agent-models?filters[Category][$eq]=Male&filters[Payment][$eq]=Paid&populate=*&pagination[pageSize]=100`)
       ]);
     
-    console.log('Regular models count:', modelsRes.data.data.length);
-    console.log('Agent models count:', agentModelsRes.data.data.length);
       const modelsData = modelsRes.data.data.map(item => ({
         ...item,
-        type: "model"
+        type: "model",
+        uniqueId: `model-${item.id}`
       }));
   
       const agentModelsData = agentModelsRes.data.data.map(item => ({
         ...item,
-        type: "agent-model"
+        type: "agent-model",
+        uniqueId: `agent-model-${item.id}`
       }));
   
       const combinedModels = [...modelsData, ...agentModelsData];
-  
-      setMaleModel(combinedModels);
+      // Shuffle the male models array
+      setMaleModel(shuffleArray(combinedModels));
     } catch (err) {
       console.error(err);
     }
@@ -85,17 +126,19 @@ const option1 = {
   
       const femaleModelsData = femaleModelsRes.data.data.map(item => ({
         ...item,
-        type: "model"
+        type: "model",
+        uniqueId: `model-${item.id}`
       }));
   
       const agentFemaleModelsData = agentFemaleModelsRes.data.data.map(item => ({
         ...item,
-        type: "agent-model"
+        type: "agent-model",
+        uniqueId: `agent-model-${item.id}`
       }));
   
       const combinedFemaleModels = [...femaleModelsData, ...agentFemaleModelsData];
-  
-      setFemaleModel(combinedFemaleModels);
+      // Shuffle the female models array
+      setFemaleModel(shuffleArray(combinedFemaleModels));
     } catch (err) {
       console.error(err);
     }
@@ -110,29 +153,33 @@ const option1 = {
   
       const childModelsData = childModelsRes.data.data.map(item => ({
         ...item,
-        type: "model"
+        type: "model",
+        uniqueId: `model-${item.id}`
       }));
   
       const agentChildModelsData = agentChildModelsRes.data.data.map(item => ({
         ...item,
-        type: "agent-model"
+        type: "agent-model",
+        uniqueId: `agent-model-${item.id}`
       }));
   
       const combinedChildModels = [...childModelsData, ...agentChildModelsData];
-  
-      setChildArtist(combinedChildModels);
+      // Shuffle the child artist array
+      setChildArtist(shuffleArray(combinedChildModels));
     } catch (err) {
       console.error(err);
     }
   };
-  
 
-  
   useEffect(() => {
-    getMaleModel();
-    getFemaleModel();
-    getChildArtist();
-  },[]);
+    const fetchData = async () => {
+      setIsLoading(true);
+      await Promise.all([getMaleModel(), getFemaleModel(), getChildArtist()]);
+      setIsLoading(false);
+    };
+    
+    fetchData();
+  }, []);
 
   const filteredMovies = maleModel.filter(movie => {
     if (searchQuery && !movie.attributes.Name.toLowerCase().includes(searchQuery.toLowerCase())) {
@@ -146,8 +193,6 @@ const option1 = {
     setCurrent(page);
   };
 
-
-/////////////////////////////
   const filteredMovies1 = femaleModel.filter(movie => {
     if (searchQuery1 && !movie.attributes.Name.toLowerCase().includes(searchQuery1.toLowerCase())) {
       return false;
@@ -160,7 +205,6 @@ const option1 = {
     setCurrent1(page);
   };
 
-  ////////////////////////////////////
   const filteredMovies2 = childArtist.filter(movie => {
     if (searchQuery2 && !movie.attributes.Name.toLowerCase().includes(searchQuery2.toLowerCase())) {
       return false;
@@ -173,235 +217,276 @@ const option1 = {
     setCurrent2(page);
   };
 
-// console.log(currentPageMovies,'Current page')
+  if (isLoading) {
+    return (
+      <>
+        <Topnav/>
+        <Header/>
+        <Container>
+          <ModelSlider/>
+          <LoadingMessage>Loading models...</LoadingMessage>
+        </Container>
+        <Footer />
+      </>
+    );
+  }
 
   return (
     <>
-    <Topnav/>
-    <Header/>
-  <Container>
-    <ModelSlider/>
-    {/* Model content starts */}
-    <Toolbar>
-        <p
-          style={{
-            fontWeight: "bold",
-            textTransform: "uppercase",
-            marginRight: "10px",
-          }}
-        >
-           Male Artist 
-        </p>
-        <SearchInput
-          type="text"
-          placeholder="Search..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-      </Toolbar>
-
-      <Content1>
-      {currentPageMovies && currentPageMovies.map((model) => (
-          <div key={model?.id}>
-            <Link
-               to={`/${model?.type}/${model?.id}`}
-              onClick={() => window.scrollTo(0, 0)}
+      <Topnav/>
+      <Header/>
+      <Container>
+        <ModelSlider/>
+        {/* Model content starts */}
+        <Toolbar>
+          <SectionHeader>
+            <p
+              style={{
+                fontWeight: "bold",
+                textTransform: "uppercase",
+                marginRight: "10px",
+              }}
             >
-              <div className="movieTrailers-container">
-              <img src={`${API_URL}${model?.attributes?.Poster?.data?.attributes?.url}`} alt="Img" id={model?.id}/>
-                <div className="Movietrailers-overlay">
-                  <p className="movieTrailers-title">{model?.attributes?.Name}</p>
+              Male Artist 
+            </p>
+            <ViewAllButton onClick={viewAllMale}>
+              View All
+            </ViewAllButton>
+          </SectionHeader>
+          <SearchInput
+            type="text"
+            placeholder="Search..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </Toolbar>
+
+        <Content1>
+          {currentPageMovies && currentPageMovies.map((model) => (
+            <div key={model.uniqueId}>
+              <Link
+                to={`/${model.type}/${model.id}`}
+                onClick={() => window.scrollTo(0, 0)}
+              >
+                <div className="movieTrailers-container">
+                  <img 
+                    src={`${API_URL}${model.attributes?.Poster?.data?.attributes?.url}`} 
+                    alt={model.attributes.Name} 
+                    onError={(e) => {
+                      e.target.src = '/placeholder-image.jpg';
+                    }}
+                  />
+                  <div className="Movietrailers-overlay">
+                    <p className="movieTrailers-title">{model.attributes.Name}</p>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          </div>
-        ))}
-      </Content1>
+              </Link>
+            </div>
+          ))}
+        </Content1>
 
-      <PaginationWrapper>
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: "#e50914",
-            colorText: "#ffffff",
-            colorIcon: "#e50914",
-          },
-          components: {
-            Pagination: {
-              colorPrimary: "#e50914",
-              itemSize: "42px",
-              fontSize: "22px",
-              borderRadius: "20px",
-              colorBgTextHover: "#e50914",
-            },
-          },
-        }}
-      >
-        <Pagination
-          className="pagination"
-          size="small"
-          current={current}
-          onChange={onChange}
-          total={filteredMovies.length}
-          showSizeChanger={false}
-          pageSize={pageSize}
-        />
-      </ConfigProvider>
-      </PaginationWrapper>
-      
-{/*                //////////////////////////////////////////////     */}
-
-      <Toolbar>
-        <p
-          style={{
-            fontWeight: "bold",
-            textTransform: "uppercase",
-            marginRight: "10px",
-          }}
-        >
-           Female Artist
-        </p>
-        <SearchInput
-          type="text"
-          placeholder="Search..."
-          value={searchQuery1}
-          onChange={(e) => setSearchQuery1(e.target.value)}
-        />
-      </Toolbar>
-
-      <Content1>
-      { currentPageMovies1 && currentPageMovies1.map((model) => (
-          <div key={model?.id}>
-            <Link
-              to={`/${model?.type}/${model?.id}`}
-              onClick={() => window.scrollTo(0, 0)}
+        <PaginationWrapper>
+          <ConfigProvider
+            theme={{
+              token: {
+                colorPrimary: "#e50914",
+                colorText: "#ffffff",
+                colorIcon: "#e50914",
+              },
+              components: {
+                Pagination: {
+                  colorPrimary: "#e50914",
+                  itemSize: "42px",
+                  fontSize: "22px",
+                  borderRadius: "20px",
+                  colorBgTextHover: "#e50914",
+                },
+              },
+            }}
+          >
+            <Pagination
+              className="pagination"
+              size="small"
+              current={current}
+              onChange={onChange}
+              total={filteredMovies.length}
+              showSizeChanger={false}
+              pageSize={pageSize}
+            />
+          </ConfigProvider>
+        </PaginationWrapper>
+        
+        {/* Female Artist Section */}
+        <Toolbar>
+          <SectionHeader>
+            <p
+              style={{
+                fontWeight: "bold",
+                textTransform: "uppercase",
+                marginRight: "10px",
+              }}
             >
-              <div className="movieTrailers-container">
-              <img src={`${API_URL}${model?.attributes?.Poster?.data?.attributes?.url}`} alt="Img" id={model?.id}/>
-                <div className="Movietrailers-overlay">
-                  <p className="movieTrailers-title">{model?.attributes?.Name}</p>
+              Female Artist
+            </p>
+            <ViewAllButton onClick={viewAllFemale}>
+              View All
+            </ViewAllButton>
+          </SectionHeader>
+          <SearchInput
+            type="text"
+            placeholder="Search..."
+            value={searchQuery1}
+            onChange={(e) => setSearchQuery1(e.target.value)}
+          />
+        </Toolbar>
+
+        <Content1>
+          {currentPageMovies1 && currentPageMovies1.map((model) => (
+            <div key={model.uniqueId}>
+              <Link
+                to={`/${model.type}/${model.id}`}
+                onClick={() => window.scrollTo(0, 0)}
+              >
+                <div className="movieTrailers-container">
+                  <img 
+                    src={`${API_URL}${model.attributes?.Poster?.data?.attributes?.url}`} 
+                    alt={model.attributes.Name}
+                    onError={(e) => {
+                      e.target.src = '/placeholder-image.jpg';
+                    }}
+                  />
+                  <div className="Movietrailers-overlay">
+                    <p className="movieTrailers-title">{model.attributes.Name}</p>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          </div>
-        ))}
-      </Content1>
+              </Link>
+            </div>
+          ))}
+        </Content1>
 
-      <PaginationWrapper>
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: "#e50914",
-            colorText: "#ffffff",
-            colorIcon: "#e50914",
-          },
-          components: {
-            Pagination: {
-              colorPrimary: "#e50914",
-              itemSize: "42px",
-              fontSize: "22px",
-              borderRadius: "20px",
-              colorBgTextHover: "#e50914",
-            },
-          },
-        }}
-      >
-        <Pagination
-          className="pagination"
-          size="small"
-          current={current1}
-          onChange={onChange1}
-          total={filteredMovies1.length}
-          showSizeChanger={false}
-          pageSize={pageSize1}
-        />
-      </ConfigProvider>
-      </PaginationWrapper>
+        <PaginationWrapper>
+          <ConfigProvider
+            theme={{
+              token: {
+                colorPrimary: "#e50914",
+                colorText: "#ffffff",
+                colorIcon: "#e50914",
+              },
+              components: {
+                Pagination: {
+                  colorPrimary: "#e50914",
+                  itemSize: "42px",
+                  fontSize: "22px",
+                  borderRadius: "20px",
+                  colorBgTextHover: "#e50914",
+                },
+              },
+            }}
+          >
+            <Pagination
+              className="pagination"
+              size="small"
+              current={current1}
+              onChange={onChange1}
+              total={filteredMovies1.length}
+              showSizeChanger={false}
+              pageSize={pageSize1}
+            />
+          </ConfigProvider>
+        </PaginationWrapper>
 
-
-      {/*                //////////////////////////////////////////////     */}
-
-      <Toolbar>
-        <p
-          style={{
-            fontWeight: "bold",
-            textTransform: "uppercase",
-            marginRight: "10px",
-          }}
-        >
-          Child Artist
-        </p>
-        <SearchInput
-          type="text"
-          placeholder="Search..."
-          value={searchQuery2}
-          onChange={(e) => setSearchQuery2(e.target.value)}
-        />
-      </Toolbar>
-
-      <Content1>
-      {currentPageMovies2 && currentPageMovies2.map((model) => (
-          <div key={model?.id}>
-            <Link
-              to={`/${model?.type}/${model?.id}`}
-              onClick={() => window.scrollTo(0, 0)}
+        {/* Child Artist Section */}
+        <Toolbar>
+          <SectionHeader>
+            <p
+              style={{
+                fontWeight: "bold",
+                textTransform: "uppercase",
+                marginRight: "10px",
+              }}
             >
-              <div className="movieTrailers-container">
-              <img src={`${API_URL}${model?.attributes?.Poster?.data?.attributes?.url}`} alt="Img" id={model?.id}/>
-                <div className="Movietrailers-overlay">
-                  <p className="movieTrailers-title">{model?.attributes?.Name}</p>
+              Child Artist
+            </p>
+            {/* <ViewAllButton onClick={viewAllChild}>
+              View All
+            </ViewAllButton> */}
+            
+          </SectionHeader>
+          <SearchInput
+            type="text"
+            placeholder="Search..."
+            value={searchQuery2}
+            onChange={(e) => setSearchQuery2(e.target.value)}
+          />
+        </Toolbar>
+
+        <Content1>
+          {currentPageMovies2 && currentPageMovies2.map((model) => (
+            <div key={model.uniqueId}>
+              <Link
+                to={`/${model.type}/${model.id}`}
+                onClick={() => window.scrollTo(0, 0)}
+              >
+                <div className="movieTrailers-container">
+                  <img 
+                    src={`${API_URL}${model.attributes?.Poster?.data?.attributes?.url}`} 
+                    alt={model.attributes.Name}
+                    onError={(e) => {
+                      e.target.src = '/placeholder-image.jpg';
+                    }}
+                  />
+                  <div className="Movietrailers-overlay">
+                    <p className="movieTrailers-title">{model.attributes.Name}</p>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          </div>
-        ))}
-      </Content1>
+              </Link>
+            </div>
+          ))}
+        </Content1>
 
-      <PaginationWrapper>
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: "#e50914",
-            colorText: "#ffffff",
-            colorIcon: "#e50914",
-          },
-          components: {
-            Pagination: {
-              colorPrimary: "#e50914",
-              itemSize: "42px",
-              fontSize: "22px",
-              borderRadius: "20px",
-              colorBgTextHover: "#e50914",
-            },
-          },
-        }}
-      >
-        <Pagination
-          className="pagination"
-          size="small"
-          current={current2}
-          onChange={onChange2}
-          total={filteredMovies2.length}
-          showSizeChanger={false}
-          pageSize={pageSize2}
-        />
-      </ConfigProvider>
-      </PaginationWrapper>
+        <PaginationWrapper>
+          <ConfigProvider
+            theme={{
+              token: {
+                colorPrimary: "#e50914",
+                colorText: "#ffffff",
+                colorIcon: "#e50914",
+              },
+              components: {
+                Pagination: {
+                  colorPrimary: "#e50914",
+                  itemSize: "42px",
+                  fontSize: "22px",
+                  borderRadius: "20px",
+                  colorBgTextHover: "#e50914",
+                },
+              },
+            }}
+          >
+            <Pagination
+              className="pagination"
+              size="small"
+              current={current2}
+              onChange={onChange2}
+              total={filteredMovies2.length}
+              showSizeChanger={false}
+              pageSize={pageSize2}
+            />
+          </ConfigProvider>
+        </PaginationWrapper>
 
+        {/* Model content ends */}
+      </Container>
 
-    {/* Model content ends */}
-  </Container>
-
-  <Singer/>
-  <Dancer/>
-  <Musician/>
-    <Footer />
-   </>
-  )
+      <Singer/>
+      <Dancer/>
+      <Musician/>
+      <Footer />
+    </>
+  );
 }
 
 export default Model;
-
 
 const Container = styled.main`
   min-height: calc(100vh - 70px);
@@ -410,8 +495,6 @@ const Container = styled.main`
   padding-bottom: 50px;
   overflow-x: hidden;
   &:before {
-    // background: url("/images/home-background.png") center center / cover
-      no-repeat fixed;
     content: "";
     position: absolute;
     top: 0;
@@ -422,59 +505,61 @@ const Container = styled.main`
   }
 `;
 
+const LoadingMessage = styled.div`
+  text-align: center;
+  padding: 50px;
+  font-size: 20px;
+  color: #fff;
+`;
+
 const PaginationWrapper = styled.div`
   display: flex;
   justify-content: center;
   margin-top: 20px;
 `;
 
-const Content = styled.div`
-cursor: pointer;
-  display: grid;
-  grid-gap: 25px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-img{
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.9;
-  &:hover{
-    transform: scale(1.2);
-  }
-}
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    grid-gap: 10px;
-    height: 100%;
-  }
-`;
-
-
 const Content1 = styled.div`
-cursor: pointer;
+  cursor: pointer;
   display: grid;
   grid-gap: 25px;
-  grid-template-columns: repeat(5, minmax(0, 2fr));
-img{
-  width: 100%;
-  height: 250px;
-  object-fit: cover;
-  opacity: 0.9;
-  &:hover{
-    transform: scale(1.2);
-  }
-}
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  
+  img {
     width: 100%;
-    grid-gap: 10px;
-    height: 100%;
-    img{
-      height: 150px;
+    height: 250px;
+    object-fit: cover;
+    opacity: 0.9;
+    transition: transform 0.3s ease;
+    
+    &:hover {
+      transform: scale(1.05);
     }
   }
   
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-gap: 15px;
+    
+    img {
+      height: 200px;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+    
+    img {
+      height: 250px;
+    }
+  }
 `;
 
 const Toolbar = styled.div`
@@ -495,6 +580,42 @@ const Toolbar = styled.div`
 
   @media (max-width: 768px) {
     padding: 10px;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+  }
+`;
+
+const SectionHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+`;
+
+const ViewAllButton = styled.button`
+  background-color: #e50914;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: background-color 0.3s;
+  
+  &:hover {
+    background-color: #f40612;
+  }
+  
+  @media (max-width: 768px) {
+    padding: 6px 12px;
+    font-size: 12px;
   }
 `;
 
@@ -507,31 +628,10 @@ const SearchInput = styled.input`
   color: #fba010;
   float: right;
   width: 30%;
+  
   @media (max-width: 768px) {
-    width: 60%;
+    width: 100%;
     padding: 10px;
+    margin-right: 0;
   }
 `;
-
-const LanguageSelect = styled.select`
-  margin-right: 10px;
-  padding: 15px;
-  border: 1px solid #fba010;
-  background-color: transparent;
-  color: #fba010;
-
-  @media (max-width: 768px) {
-    width: 100%;
-  }
-`;
-
-const GenreSelect = styled.select`
-  padding: 15px;
-  border: 1px solid #fba010;
-  background-color: transparent;
-  color: #fba010;
-  @media (max-width: 768px) {
-    width: 100%;
-  }
-`;
-
