@@ -82,7 +82,7 @@ const AgentSingerForm = () => {
   const getAmount = async () => {
     try {
       const res = await axios.get(`${API_URL}/api/price?populate=*`)
-      setPrice(res?.data?.data?.attributes?.AgentModelPrice);
+      setPrice(res?.data?.data?.attributes?.SingerPrice);
       console.log(res, 'amount')
     } catch (err) {
       console.log(err)
@@ -320,7 +320,7 @@ const AgentSingerForm = () => {
     }
   };
 
-  const handleImageUpload1 = (file) => {
+  const handleImageUpload1 = (file) => { 
     const MAX_FILE_SIZE = 5 * 1024 * 1024; // Example maximum file size for images (5MB)
     try {
       // Check if a file is selected
@@ -525,7 +525,7 @@ const AgentSingerForm = () => {
         antMessage.error('Only MP4 format is allowed for reels.');
         return;
       }
-
+       
       // Set file state
       setVideoUpload(videoFile);
 
@@ -539,8 +539,7 @@ const AgentSingerForm = () => {
     }
   };
 
-
-  const uploadButton = (
+   const uploadButton = (
     <button
       style={{
         border: 0,

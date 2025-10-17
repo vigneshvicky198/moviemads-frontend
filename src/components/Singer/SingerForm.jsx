@@ -72,7 +72,7 @@ const SingerForm = () => {
    const getAmount = async () => {
     try {
       const res = await axios.get(`${API_URL}/api/price?populate=*`)
-      setPrice(res?.data?.data?.attributes?.ModelPrice);
+      setPrice(res?.data?.data?.attributes?.SingerPrice);
       console.log(res, 'amount')
     } catch (err) {
       console.log(err)
